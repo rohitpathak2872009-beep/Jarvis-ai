@@ -22,18 +22,30 @@ jobs:
         uses: actions/setup-java@v4
         with:
           java-version: '17'
-          distribution: 'temurin'
+          distribution: temurin
 
-      - name: Grant execute permission
-        run: chmod +x ./gradlew
+      - name: Find Gradle Wrapper
+        run: |
+          WRAPPER=$(find . -type f -name gradlew -not -path './.git/*' | head -n 1)
+
+          if [ -z "$WRAPPER" ]; then
+            echo "ERROR: gradlew file not found!"
+            echo "Please upload the complete Android project."
+            exit 1
+          fi
+
+          chmod +x "$WRAPPER"
+          echo "WRAPPER=$WRAPPER" >> "$GITHUB_ENV"
 
       - name: Build APK
-        run: ./gradlew assembleDebug
+        run: |
+          GRADLE_DIR=$(dirname "$WRAPPER")
+          "$GITHUB_WORKSPACE/$WRAPPER" -p "$GITHUB_WORKSPACE/$GRADLE_DIR" assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Jarvis-AI-APK
-          path: app/build/outputs/apk/debug/*.apk
+          path: '**/build/outputs/apk/debug/*.apk'
           if-no-files-found: error
           
